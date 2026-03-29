@@ -23,6 +23,7 @@ export const questions = sqliteTable('questions', {
   code: text('code').notNull().unique(),
   type: text('type').notNull(), // 'mcq' | 'subjective'
   content: text('content').notNull(),
+  contentHash: text('content_hash'),
   solution: text('solution'),
   solutionImageUrl: text('solution_image_url'),
   imageUrl: text('image_url'),

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import MathRenderer from '@/components/MathRenderer';
+import ImageUploader from '@/components/ImageUploader';
 
 export default function NewQuestion() {
     const router = useRouter();
@@ -12,6 +13,7 @@ export default function NewQuestion() {
     const [solution, setSolution] = useState('');
     const [difficulty, setDifficulty] = useState('');
     const [source, setSource] = useState('');
+    const [imageUrl, setImageUrl] = useState('');
     const [topics, setTopics] = useState([]);
     const [selectedTopics, setSelectedTopics] = useState([]);
     const [saving, setSaving] = useState(false);
@@ -34,6 +36,7 @@ export default function NewQuestion() {
                 body: JSON.stringify({
                     type, content, solution: solution || null,
                     difficulty: difficulty || null, source: source || null,
+                    imageUrl: imageUrl || null,
                     topicIds: selectedTopics,
                 }),
             });
@@ -59,6 +62,7 @@ export default function NewQuestion() {
         setSolution('');
         setDifficulty('');
         setSource('');
+        setImageUrl('');
     };
 
     const toggleTopic = (id) => {
@@ -132,16 +136,24 @@ export default function NewQuestion() {
                             value={content}
                             onChange={e => setContent(e.target.value)}
                             className="editor-textarea"
-                            placeholder="Paste your LaTeX+Markdown question here...&#10;&#10;Use $...$ for inline math&#10;Use $$...$$ for display math&#10;&#10;For MCQ, include options like:&#10;(a) $x^2$&#10;(b) $2x$"
+                            placeholder={"Paste your LaTeX+Markdown question here...\n\nUse $...$ for inline math\nUse $$...$$ for display math\n\nFor MCQ, include options like:\n(a) $x^2$\n(b) $2x$"}
                         />
                     </div>
                     <div className="editor-pane">
                         <div className="editor-pane-header">Live Preview</div>
                         <div className="editor-preview">
-                            {content ? <MathRenderer content={content} /> : <span style={{ color: 'var(--color-text-muted)' }}>Preview will appear here...</span>}
+                            {content ? <MathRenderer content={content} imageUrl={imageUrl || null} /> : <span style={{ color: 'var(--color-text-muted)' }}>Preview will appear here...</span>}
                         </div>
                     </div>
                 </div>
+
+                {/* Question diagram image upload */}
+                <ImageUploader
+                    label="Question Diagram / Graph (optional — replaces SVG if present)"
+                    currentUrl={imageUrl || null}
+                    onUpload={(url) => setImageUrl(url)}
+                    onRemove={() => setImageUrl('')}
+                />
 
                 {type === 'mcq' && (
                     <div className="form-group" style={{ marginTop: '1rem' }}>

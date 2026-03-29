@@ -1,14 +1,28 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import MathRenderer from './MathRenderer';
 
-export default function QuestionCard({ question, showSolution = false, isAdmin = false }) {
+export default function QuestionCard({ question, showSolution = false, isAdmin = false, onDelete }) {
     const [solutionVisible, setSolutionVisible] = useState(showSolution);
     const [reportOpen, setReportOpen] = useState(false);
     const [reportType, setReportType] = useState('incorrect');
     const [reportDesc, setReportDesc] = useState('');
     const [reportSubmitted, setReportSubmitted] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [showSource, setShowSource] = useState(false);
+    const menuRef = useRef(null);
+
+    // Close menu on outside click
+    useEffect(() => {
+        const handleClick = (e) => {
+            if (menuRef.current && !menuRef.current.contains(e.target)) {
+                setMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClick);
+        return () => document.removeEventListener('mousedown', handleClick);
+    }, []);
 
     const handleReport = async () => {
         try {
@@ -32,6 +46,13 @@ export default function QuestionCard({ question, showSolution = false, isAdmin =
         }
     };
 
+    const handleDelete = () => {
+        setMenuOpen(false);
+        if (confirm('Delete this question? This cannot be undone.')) {
+            onDelete?.(question.id);
+        }
+    };
+
     return (
         <div className="question-card">
             <div className="question-card-header">
@@ -39,6 +60,7 @@ export default function QuestionCard({ question, showSolution = false, isAdmin =
                     <span className={`badge badge-type badge-${question.type}`}>
                         {question.type === 'mcq' ? 'MCQ' : 'Subjective'}
                     </span>
+                    <span className="question-code">{question.code}</span>
                     {question.topics?.map(t => (
                         <span key={t.id} className="badge badge-topic">{t.name}</span>
                     ))}
@@ -48,14 +70,62 @@ export default function QuestionCard({ question, showSolution = false, isAdmin =
                         </span>
                     )}
                 </div>
-                <span className="question-code">{question.code}</span>
+
+                {/* Admin action menu */}
+                {isAdmin && (
+                    <div className="action-menu-wrapper" ref={menuRef}>
+                        <button
+                            className="action-menu-trigger"
+                            onClick={() => setMenuOpen(!menuOpen)}
+                            title="Actions"
+                        >
+                            ⋮
+                        </button>
+                        {menuOpen && (
+                            <div className="action-menu-dropdown">
+                                <a href={`/admin/questions/${question.id}/edit`} className="action-menu-item">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                    </svg>
+                                    Edit
+                                </a>
+                                <button className="action-menu-item" onClick={() => { setShowSource(!showSource); setMenuOpen(false); }}>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <polyline points="16 18 22 12 16 6" />
+                                        <polyline points="8 6 2 12 8 18" />
+                                    </svg>
+                                    {showSource ? 'Hide Source' : 'View Source'}
+                                </button>
+                                <button className="action-menu-item action-menu-danger" onClick={handleDelete}>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <polyline points="3 6 5 6 21 6" />
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                    </svg>
+                                    Delete
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
 
+            {/* Raw LaTeX source view (admin toggle) */}
+            {showSource && (
+                <div className="source-view">
+                    <div className="source-view-label">Raw LaTeX Source</div>
+                    <pre className="source-view-code">{question.content}</pre>
+                    {question.solution && (
+                        <>
+                            <div className="source-view-label" style={{ marginTop: '0.5rem' }}>Solution Source</div>
+                            <pre className="source-view-code">{question.solution}</pre>
+                        </>
+                    )}
+                </div>
+            )}
+
             <div className="question-card-content">
-                <MathRenderer content={question.content} />
-                {question.imageUrl && (
-                    <img src={question.imageUrl} alt="Question diagram" className="question-image" />
-                )}
+                <MathRenderer content={question.content} imageUrl={question.imageUrl} />
             </div>
 
             <div className="question-card-footer">
@@ -74,29 +144,17 @@ export default function QuestionCard({ question, showSolution = false, isAdmin =
                     ) : (
                         <span className="no-solution-text">Solution not yet available</span>
                     )}
-
-                    {isAdmin && (
-                        <a href={`/admin/questions/${question.id}/edit`} className="btn btn-edit">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                            </svg>
-                            Edit
-                        </a>
-                    )}
                 </div>
 
-                {/* Report icon */}
+                {/* Report flag icon */}
                 <button
                     className="report-btn"
                     onClick={() => setReportOpen(!reportOpen)}
                     title="Report an issue"
                 >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z" />
-                        <circle cx="10" cy="9.5" r="1" fill="currentColor" />
-                        <circle cx="14" cy="9.5" r="1" fill="currentColor" />
-                        <path d="M12 17.5c-2.33 0-4.32-1.45-5.12-3.5h1.67c.69 1.19 1.97 2 3.45 2s2.75-.81 3.45-2h1.67c-.8 2.05-2.79 3.5-5.12 3.5z" fill="currentColor" transform="rotate(180, 12, 15.5)" />
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+                        <line x1="4" y1="22" x2="4" y2="15" />
                     </svg>
                 </button>
             </div>

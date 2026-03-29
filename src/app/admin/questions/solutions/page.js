@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Navbar from '@/components/Navbar';
 import MathRenderer from '@/components/MathRenderer';
 import { parseSolutionsBatch } from '@/lib/parser';
@@ -19,6 +19,16 @@ export default function SolutionsUpload() {
     const [parsed, setParsed] = useState([]);
     const [batchResult, setBatchResult] = useState(null);
     const [batchSaving, setBatchSaving] = useState(false);
+    const [formatWarning, setFormatWarning] = useState('');
+
+    // Format detection
+    useEffect(() => {
+        if (rawInput.includes('===QUESTION_SEPARATOR===')) {
+            setFormatWarning('question');
+        } else {
+            setFormatWarning('');
+        }
+    }, [rawInput]);
 
     const handleSingleSave = async () => {
         if (!code || !solution) return;
@@ -67,8 +77,17 @@ export default function SolutionsUpload() {
         <>
             <Navbar isAdmin />
             <div className="page-container">
+                {/* Breadcrumbs */}
+                <div className="breadcrumbs">
+                    <a href="/admin">Admin</a>
+                    <span className="breadcrumb-sep">›</span>
+                    <a href="/admin/questions">Questions</a>
+                    <span className="breadcrumb-sep">›</span>
+                    <span className="breadcrumb-current">Add Solutions</span>
+                </div>
+
                 <div className="page-header">
-                    <h1 className="page-title">Upload Solutions</h1>
+                    <h1 className="page-title">📝 Add Solutions</h1>
                     <p className="page-subtitle">Add solutions to existing questions using question codes</p>
                 </div>
 
@@ -135,11 +154,19 @@ export default function SolutionsUpload() {
 
                 {mode === 'batch' && (
                     <div>
+                        {/* Format detection warning */}
+                        {formatWarning === 'question' && (
+                            <div className="format-warning">
+                                ⚠ This looks like <strong>question content</strong>. Did you mean{' '}
+                                <a href="/admin/questions/batch">Import Questions</a>?
+                            </div>
+                        )}
+
                         <textarea
                             value={rawInput}
                             onChange={e => setRawInput(e.target.value)}
                             className="batch-textarea"
-                            placeholder="Paste AI-generated solutions here...&#10;&#10;Format:&#10;[CODE: MCQ-0042]&#10;[SOLUTION]&#10;Solution content with $LaTeX$...&#10;&#10;===SOLUTION_SEPARATOR===&#10;&#10;[CODE: SUB-0018]&#10;[SOLUTION]&#10;Another solution...&#10;&#10;===SOLUTION_SEPARATOR==="
+                            placeholder={"Paste AI-generated solutions here...\n\nFormat:\n[CODE: MCQ-0042]\n[SOLUTION]\nSolution content with $LaTeX$...\n\n===SOLUTION_SEPARATOR===\n\n[CODE: SUB-0018]\n[SOLUTION]\nAnother solution...\n\n===SOLUTION_SEPARATOR==="}
                             rows={10}
                         />
 

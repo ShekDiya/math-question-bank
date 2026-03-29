@@ -6,6 +6,8 @@ import { db } from '@/lib/db';
 import { questions, reports } from '@/lib/schema';
 import { sql, eq } from 'drizzle-orm';
 
+export const dynamic = 'force-dynamic';
+
 export default async function AdminDashboard() {
     const isAdmin = await verifyAdmin();
     if (!isAdmin) redirect('/admin/login');
@@ -54,12 +56,36 @@ export default async function AdminDashboard() {
 
                 <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '0.75rem' }}>Quick Actions</h2>
                 <div className="quick-actions">
-                    <Link href="/admin/questions/new" className="btn btn-accent">+ Add Question</Link>
-                    <Link href="/admin/questions/batch" className="btn btn-primary">⚡ Batch Import</Link>
-                    <Link href="/admin/questions/solutions" className="btn btn-outline">📝 Upload Solutions</Link>
-                    <Link href="/admin/questions" className="btn btn-outline">📋 All Questions</Link>
-                    <Link href="/admin/topics" className="btn btn-outline">🏷️ Manage Topics</Link>
-                    <Link href="/admin/profile" className="btn btn-outline">👤 Edit Profile</Link>
+                    <Link href="/admin/questions/new" className="quick-action-card">
+                        <span className="quick-action-icon">+</span>
+                        <span className="quick-action-label">Add Question</span>
+                        <span className="quick-action-desc">Create a single question with live preview</span>
+                    </Link>
+                    <Link href="/admin/questions/batch" className="quick-action-card quick-action-indigo">
+                        <span className="quick-action-icon">📥</span>
+                        <span className="quick-action-label">Import Questions</span>
+                        <span className="quick-action-desc">Batch import from AI-generated output</span>
+                    </Link>
+                    <Link href="/admin/questions/solutions" className="quick-action-card quick-action-green">
+                        <span className="quick-action-icon">📝</span>
+                        <span className="quick-action-label">Add Solutions</span>
+                        <span className="quick-action-desc">Upload solutions by question code</span>
+                    </Link>
+                    <Link href="/admin/questions" className="quick-action-card">
+                        <span className="quick-action-icon">📋</span>
+                        <span className="quick-action-label">All Questions</span>
+                        <span className="quick-action-desc">Browse, search, and manage questions</span>
+                    </Link>
+                    <Link href="/admin/topics" className="quick-action-card">
+                        <span className="quick-action-icon">🏷️</span>
+                        <span className="quick-action-label">Manage Topics</span>
+                        <span className="quick-action-desc">Create and organize topics</span>
+                    </Link>
+                    <Link href="/admin/profile" className="quick-action-card">
+                        <span className="quick-action-icon">👤</span>
+                        <span className="quick-action-label">Edit Profile</span>
+                        <span className="quick-action-desc">Update instructor info</span>
+                    </Link>
                 </div>
             </div>
         </>

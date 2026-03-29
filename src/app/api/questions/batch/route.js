@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/db';
+import { db, computeContentHash } from '@/lib/db';
 import { questions, questionTopics } from '@/lib/schema';
 import { generateQuestionCode } from '@/lib/questionCode';
+import { eq } from 'drizzle-orm';
 import { verifyAdmin } from '@/lib/auth';
 
 // POST /api/questions/batch - batch import questions
@@ -17,9 +18,29 @@ export async function POST(request) {
         }
 
         const results = [];
+        let importedCount = 0;
+        let duplicateCount = 0;
 
         for (const item of items) {
             if (!item.content) continue;
+
+            // Check for duplicate using content hash
+            const hash = computeContentHash(item.content);
+            const existing = db
+                .select({ id: questions.id, code: questions.code })
+                .from(questions)
+                .where(eq(questions.contentHash, hash))
+                .get();
+
+            if (existing) {
+                results.push({
+                    status: 'duplicate',
+                    existingCode: existing.code,
+                    content: item.content.substring(0, 80) + '...',
+                });
+                duplicateCount++;
+                continue;
+            }
 
             const code = generateQuestionCode(item.type || 'subjective');
 
@@ -27,6 +48,7 @@ export async function POST(request) {
                 code,
                 type: item.type || 'subjective',
                 content: item.content,
+                contentHash: hash,
                 solution: item.solution || null,
                 difficulty: item.difficulty || null,
                 source: item.source || null,
@@ -41,10 +63,16 @@ export async function POST(request) {
                 }).run();
             }
 
-            results.push({ ...result, code });
+            results.push({ ...result, code, status: 'imported' });
+            importedCount++;
         }
 
-        return NextResponse.json({ imported: results.length, questions: results });
+        return NextResponse.json({
+            imported: importedCount,
+            duplicates: duplicateCount,
+            questions: results.filter(r => r.status === 'imported'),
+            duplicateItems: results.filter(r => r.status === 'duplicate'),
+        });
     } catch (err) {
         console.error('POST /api/questions/batch error:', err);
         return NextResponse.json({ error: err.message }, { status: 500 });

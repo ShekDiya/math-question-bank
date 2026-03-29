@@ -38,7 +38,6 @@ function QuestionsListContent() {
     };
 
     const handleDelete = async (id) => {
-        if (!confirm('Delete this question?')) return;
         await fetch(`/api/questions/${id}`, { method: 'DELETE' });
         fetchQuestions();
     };
@@ -64,6 +63,13 @@ function QuestionsListContent() {
         <>
             <Navbar isAdmin />
             <div className="page-container">
+                {/* Breadcrumbs */}
+                <div className="breadcrumbs">
+                    <a href="/admin">Admin</a>
+                    <span className="breadcrumb-sep">›</span>
+                    <span className="breadcrumb-current">All Questions</span>
+                </div>
+
                 <div className="page-header">
                     <h1 className="page-title">All Questions</h1>
                     <p className="page-subtitle">{total} question{total !== 1 ? 's' : ''}</p>
@@ -92,20 +98,7 @@ function QuestionsListContent() {
                 ) : (
                     <>
                         {questions.map(q => (
-                            <div key={q.id} style={{ position: 'relative' }}>
-                                <QuestionCard question={q} isAdmin showSolution />
-                                <button
-                                    onClick={() => handleDelete(q.id)}
-                                    style={{
-                                        position: 'absolute', top: '0.75rem', right: '0.75rem',
-                                        fontSize: '0.75rem', color: 'var(--color-text-muted)', padding: '0.2rem 0.5rem',
-                                        borderRadius: 'var(--radius-sm)', border: '1px solid transparent',
-                                        transition: 'all var(--transition-fast)',
-                                    }}
-                                    onMouseEnter={e => { e.target.style.color = 'var(--color-error)'; e.target.style.borderColor = 'var(--color-error)'; }}
-                                    onMouseLeave={e => { e.target.style.color = 'var(--color-text-muted)'; e.target.style.borderColor = 'transparent'; }}
-                                >Delete</button>
-                            </div>
+                            <QuestionCard key={q.id} question={q} isAdmin showSolution onDelete={handleDelete} />
                         ))}
 
                         {totalPages > 1 && (

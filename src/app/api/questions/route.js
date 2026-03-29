@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/db';
+import { db, computeContentHash } from '@/lib/db';
 import { questions, questionTopics, topics } from '@/lib/schema';
 import { generateQuestionCode } from '@/lib/questionCode';
 import { eq, like, or, desc, and, inArray, sql } from 'drizzle-orm';
@@ -128,12 +128,29 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Type and content are required' }, { status: 400 });
         }
 
+        // Check for duplicates using content hash
+        const hash = computeContentHash(content);
+        const existing = db
+            .select({ id: questions.id, code: questions.code })
+            .from(questions)
+            .where(eq(questions.contentHash, hash))
+            .get();
+
+        if (existing) {
+            return NextResponse.json({
+                error: `Duplicate detected — this question already exists as ${existing.code}`,
+                duplicate: true,
+                existingCode: existing.code,
+            }, { status: 409 });
+        }
+
         const code = generateQuestionCode(type);
 
         const result = db.insert(questions).values({
             code,
             type,
             content,
+            contentHash: hash,
             solution: solution || null,
             difficulty: difficulty || null,
             source: source || null,

@@ -5,7 +5,7 @@ import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
 import rehypeKatex from 'rehype-katex';
 
-export default function MathRenderer({ content, className = '' }) {
+export default function MathRenderer({ content, className = '', imageUrl = null }) {
     if (!content) return null;
 
     // Split content into text blocks and SVG blocks, render each appropriately
@@ -15,7 +15,14 @@ export default function MathRenderer({ content, className = '' }) {
         <div className={`math-renderer ${className}`}>
             {parts.map((part, i) =>
                 part.type === 'svg' ? (
-                    <div key={i} dangerouslySetInnerHTML={{ __html: part.content }} />
+                    // If an imageUrl is provided, replace SVG diagrams with the uploaded image
+                    imageUrl ? (
+                        <div key={i} className="math-renderer-image">
+                            <img src={imageUrl} alt="Question diagram" />
+                        </div>
+                    ) : (
+                        <div key={i} dangerouslySetInnerHTML={{ __html: part.content }} />
+                    )
                 ) : (
                     <ReactMarkdown
                         key={i}
@@ -25,6 +32,12 @@ export default function MathRenderer({ content, className = '' }) {
                         {part.content}
                     </ReactMarkdown>
                 )
+            )}
+            {/* If imageUrl exists but content has no SVG blocks, show image after content */}
+            {imageUrl && !parts.some(p => p.type === 'svg') && (
+                <div className="math-renderer-image">
+                    <img src={imageUrl} alt="Question diagram" />
+                </div>
             )}
         </div>
     );

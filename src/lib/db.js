@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import * as schema from './schema';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 
 const dataDir = path.join(process.cwd(), 'data');
 if (!fs.existsSync(dataDir)) {
@@ -42,6 +43,7 @@ sqlite.exec(`
     code TEXT NOT NULL UNIQUE,
     type TEXT NOT NULL CHECK(type IN ('mcq', 'subjective')),
     content TEXT NOT NULL,
+    content_hash TEXT,
     solution TEXT,
     solution_image_url TEXT,
     image_url TEXT,
@@ -69,5 +71,30 @@ sqlite.exec(`
   -- Insert default instructor profile if none exists
   INSERT OR IGNORE INTO instructor_profile (id, name, title) VALUES (1, 'Instructor', 'Mathematics Instructor');
 `);
+
+// Migration: add content_hash column if it doesn't exist
+try {
+    sqlite.exec(`ALTER TABLE questions ADD COLUMN content_hash TEXT`);
+} catch (e) {
+    // Column already exists, ignore
+}
+
+// Backfill content_hash for existing questions that don't have one
+const rowsToFix = sqlite.prepare(`SELECT id, content FROM questions WHERE content_hash IS NULL`).all();
+if (rowsToFix.length > 0) {
+    const updateStmt = sqlite.prepare(`UPDATE questions SET content_hash = ? WHERE id = ?`);
+    for (const row of rowsToFix) {
+        const hash = computeContentHash(row.content);
+        updateStmt.run(hash, row.id);
+    }
+}
+
+/**
+ * Compute a SHA-256 hash of normalized content for deduplication.
+ */
+export function computeContentHash(content) {
+    const normalized = content.trim().replace(/\s+/g, ' ').toLowerCase();
+    return crypto.createHash('sha256').update(normalized).digest('hex');
+}
 
 export default db;
